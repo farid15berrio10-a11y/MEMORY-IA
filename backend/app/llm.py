@@ -74,7 +74,7 @@ class GeminiLLMProvider:
 
     def _generate_content(self, contents: str, config: object | None = None):
         candidates = [self.model]
-        for fallback in ("gemini-3.5-flash", "gemini-3.7-flash", "gemini-3.5-flash-lite"):
+        for fallback in ("gemini-3.5-flash-lite", "gemini-3.7-flash", "gemini-3.5-flash", "gemini-3.1-flash-lite"):
             if fallback not in candidates:
                 candidates.append(fallback)
 
@@ -91,7 +91,10 @@ class GeminiLLMProvider:
             except Exception as exc:
                 last_err = exc
                 msg = str(exc)
-                if any(code in msg for code in ("404", "NOT_FOUND", "503", "UNAVAILABLE", "429")):
+                if any(
+                    code in msg
+                    for code in ("404", "NOT_FOUND", "503", "UNAVAILABLE", "429", "504", "DEADLINE_EXCEEDED", "500")
+                ):
                     continue
                 raise
         raise RuntimeError(f"All Gemini generation models failed: {last_err}")

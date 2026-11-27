@@ -27,7 +27,7 @@ def main() -> None:
 
     facts = provider.extract_facts("Me mudé a Barcelona y trabajo en Empresa B.")
     t2 = time.perf_counter()
-    print(f"Structured extraction OK ({t2 - t1:.2f}s): {[f.fact_text for f in facts]}", flush=True)
+    print(f"Structured extraction OK (model={provider.model}, {t2 - t1:.2f}s): {[f.fact_text for f in facts]}", flush=True)
 
 
 if __name__ == "__main__":
