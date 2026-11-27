@@ -51,11 +51,26 @@ class GeminiLLMProvider:
         self.embedding_model = embedding_model
 
     def embed(self, text: str) -> list[float]:
-        response = self.client.models.embed_content(
-            model=self.embedding_model,
-            contents=text,
-        )
-        return list(response.embeddings[0].values)
+        candidates = [self.embedding_model]
+        for fallback in ("gemini-embedding-001", "text-embedding-004"):
+            if fallback not in candidates:
+                candidates.append(fallback)
+
+        last_err: Exception | None = None
+        for model_name in candidates:
+            try:
+                response = self.client.models.embed_content(
+                    model=model_name,
+                    contents=text,
+                )
+                self.embedding_model = model_name
+                return list(response.embeddings[0].values)
+            except Exception as exc:
+                last_err = exc
+                if "404" in str(exc) or "NOT_FOUND" in str(exc):
+                    continue
+                raise
+        raise RuntimeError(f"No Gemini embedding model succeeded: {last_err}")
 
     def extract_facts(self, message: str) -> list[ExtractedFact]:
         from google.genai import types
