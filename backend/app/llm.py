@@ -46,7 +46,7 @@ class GeminiLLMProvider:
     def __init__(self, api_key: str, model: str, embedding_model: str) -> None:
         from google import genai
 
-        self.client = genai.Client(api_key=api_key)
+        self.client = genai.Client(api_key=api_key, http_options={"timeout": 20000})
         self.model = model
         self.embedding_model = embedding_model
 
@@ -72,6 +72,30 @@ class GeminiLLMProvider:
                 raise
         raise RuntimeError(f"No Gemini embedding model succeeded: {last_err}")
 
+    def _generate_content(self, contents: str, config: object | None = None):
+        candidates = [self.model]
+        for fallback in ("gemini-3.5-flash", "gemini-3.7-flash", "gemini-3.5-flash-lite"):
+            if fallback not in candidates:
+                candidates.append(fallback)
+
+        last_err: Exception | None = None
+        for model_name in candidates:
+            try:
+                response = self.client.models.generate_content(
+                    model=model_name,
+                    contents=contents,
+                    config=config,
+                )
+                self.model = model_name
+                return response
+            except Exception as exc:
+                last_err = exc
+                msg = str(exc)
+                if any(code in msg for code in ("404", "NOT_FOUND", "503", "UNAVAILABLE", "429")):
+                    continue
+                raise
+        raise RuntimeError(f"All Gemini generation models failed: {last_err}")
+
     def extract_facts(self, message: str) -> list[ExtractedFact]:
         from google.genai import types
 
@@ -83,8 +107,7 @@ class GeminiLLMProvider:
             "Si el mensaje indica explícitamente un evento del pasado (ej. 'hace 10 días'), indica event_offset_days.\n\n"
             f"Mensaje del usuario:\n{message}"
         )
-        response = self.client.models.generate_content(
-            model=self.model,
+        response = self._generate_content(
             contents=prompt,
             config=types.GenerateContentConfig(
                 temperature=0.0,
@@ -121,8 +144,7 @@ class GeminiLLMProvider:
             f"NUEVO HECHO:\n{new_fact}\n\n"
             f"HECHOS ACTIVOS CANDIDATOS:\n{candidates_text}"
         )
-        response = self.client.models.generate_content(
-            model=self.model,
+        response = self._generate_content(
             contents=prompt,
             config=types.GenerateContentConfig(
                 temperature=0.0,
@@ -145,8 +167,7 @@ class GeminiLLMProvider:
             "Si menciona un punto exacto como 'hace 45 días', usa un rango razonable como 50 a 40 o 45 a 45.\n\n"
             f"Pregunta:\n{question}"
         )
-        response = self.client.models.generate_content(
-            model=self.model,
+        response = self._generate_content(
             contents=prompt,
             config=types.GenerateContentConfig(
                 temperature=0.0,
@@ -176,10 +197,7 @@ class GeminiLLMProvider:
             f"Hechos recuperados:\n{facts_block}\n\n"
             f"Pregunta: {question}"
         )
-        response = self.client.models.generate_content(
-            model=self.model,
-            contents=prompt,
-        )
+        response = self._generate_content(contents=prompt)
         return (response.text or "").strip()
 
 

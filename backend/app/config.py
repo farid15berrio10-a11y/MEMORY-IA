@@ -6,8 +6,8 @@ class Settings(BaseSettings):
     """Application settings loaded from environment variables or .env."""
 
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.5-flash"
-    gemini_embedding_model: str = "text-embedding-004"
+    gemini_model: str = "gemini-3.5-flash"
+    gemini_embedding_model: str = "gemini-embedding-001"
     lambda_decay: float = 0.03
     db_path: str = "chronos_mem.db"
     use_mock_llm: bool = False
