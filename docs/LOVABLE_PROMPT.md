@@ -23,7 +23,7 @@ La app se conectará a una API REST en FastAPI usando `import.meta.env.VITE_API_
   - **"Preguntar a Ambos"** (`POST /query` con `{ "question": input }`): consulta ambos motores simultáneamente y muestra un badge con `temporal_classification.intent` (`PRESENT` o `PAST`) y su `reason`.
 - Agrega 3 chips de preguntas rápidas clicables debajo del input:
   - `"¿Dónde vivo y trabajo ahora?"`
-  - `"¿Dónde vivía hace un mes?"`
+  - `"¿Dónde vivía hace 48 días?"`
   - `"¿Cuál es mi proyecto prioritario?"`
 
 ### 3. Pantalla Dividida 50/50 (Comparación para Jueces)

@@ -144,6 +144,11 @@ class GeminiLLMProvider:
             "nuevo trabajo, nueva prioridad). Debes indicar el `target_fact_id` exacto del hecho reemplazado.\n"
             "- NOOP: el nuevo hecho dice exactamente lo mismo que uno ya activo (duplicado semántico).\n"
             "- ADD: el nuevo hecho es información complementaria o sobre un tema distinto sin contradicción.\n\n"
+            "Ejemplos rápidos:\n"
+            "- Activo: 'Vive en Madrid' | Nuevo: 'Se mudó a Barcelona' -> INVALIDATE (target_fact_id del hecho de Madrid)\n"
+            "- Activo: 'Trabaja en Empresa A' | Nuevo: 'Trabaja como Tech Lead en Empresa B' -> INVALIDATE\n"
+            "- Activo: 'Vive en Madrid' | Nuevo: 'Es alérgico al maní' -> ADD\n"
+            "- Activo: 'Vive en Barcelona' | Nuevo: 'El usuario reside en Barcelona' -> NOOP\n\n"
             f"NUEVO HECHO:\n{new_fact}\n\n"
             f"HECHOS ACTIVOS CANDIDATOS:\n{candidates_text}"
         )

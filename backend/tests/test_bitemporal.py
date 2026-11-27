@@ -76,12 +76,45 @@ def test_decay_penalizes_old_project_after_45_days() -> None:
     client.post("/time/advance", json={"days": 45})
     client.post("/ingest", json={"message": "Mi proyecto prioritario es Beta."})
 
-    # Even if we check score decay math directly via query, Beta (day 45) must outrank Alpha if both active,
-    # and if Alpha was superseded, Beta is the sole active priority.
     q = client.post("/query", json={"question": "¿Cuál es mi proyecto prioritario?"}).json()
     top = q["bitemporal"]["retrieved"][0]
     assert "Beta" in top["fact_text"]
     assert top["temporal_decay"] == 1.0
+
+
+def test_exponential_decay_outranks_stale_active_fact_without_invalidation() -> None:
+    store = MemoryStore(db_path=":memory:")
+    llm = MockLLMProvider()
+    from app.bitemporal import BitemporalMemoryService
+
+    service = BitemporalMemoryService(store=store, llm=llm, lambda_decay=0.03)
+    t0 = store.get_simulated_now()
+    emb_alpha = llm.embed("Estoy revisando el proyecto Alpha")
+    store.insert_fact(
+        fact_text="Estoy revisando el proyecto Alpha",
+        embedding=emb_alpha,
+        valid_from=t0,
+        importance=0.7,
+        created_at=t0,
+    )
+
+    _, t45, _ = store.advance_simulated_time(45)
+    emb_beta = llm.embed("Estoy revisando el proyecto Beta")
+    store.insert_fact(
+        fact_text="Estoy revisando el proyecto Beta",
+        embedding=emb_beta,
+        valid_from=t45,
+        importance=0.7,
+        created_at=t45,
+    )
+
+    q_emb = llm.embed("¿Qué proyecto estoy revisando?")
+    _, res = service.query("¿Qué proyecto estoy revisando?", q_emb, t45)
+    assert len(res.retrieved) == 2
+    assert "Beta" in res.retrieved[0].fact_text
+    assert res.retrieved[0].temporal_decay == 1.0
+    assert res.retrieved[1].temporal_decay < 0.3
+    assert res.retrieved[0].final_score > res.retrieved[1].final_score
 
 
 def test_seed_and_reset_endpoints() -> None:
